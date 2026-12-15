@@ -659,6 +659,26 @@ extension EmbyClient {
         }
     }
     
+    /// Gets local trailers for an item.
+    /// - Parameters:
+    ///   - itemId: Item Id.
+    ///   - completion: Completion callback.
+    public func getLocalTrailers(itemId: String, completion: @escaping EmbyItemsCompletion) {
+        let url = baseURL.appendingPathComponent("Users/\(userId)/Items/\(itemId)/LocalTrailers")
+        request(.get, url: url, completion: completion)
+    }
+    
+    /// Gets local trailers for an item.
+    /// - Parameter itemId: Item Id.
+    /// - Returns: Local trailer items.
+    public func getLocalTrailers(itemId: String) async throws -> [EmbyItem] {
+        try await withCheckedThrowingContinuation { continuation in
+            getLocalTrailers(itemId: itemId) { result in
+                continuation.resume(with: result)
+            }
+        }
+    }
+    
     public func getRecommendations(params: [String: Any], completion: @escaping (Result<RecommendationsResponse, Error>) -> Void) {
         let url = baseURL.appendingPathComponent("Movies/Recommendations")
         request(.get, url: url, params: params, completion: completion)
