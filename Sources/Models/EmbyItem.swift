@@ -817,6 +817,7 @@ public struct EmbyUser: Codable, Sendable {
         case lastLoginDate = "LastLoginDate"
         case lastActivityDate = "LastActivityDate"
         case configuration = "Configuration"
+        case policy = "Policy"
         case primaryImageTag = "PrimaryImageTag"
     }
     public let name: String
@@ -828,7 +829,57 @@ public struct EmbyUser: Codable, Sendable {
     public let lastLoginDate: String?
     public let lastActivityDate: String?
     public let configuration: EmbyUserConfiguration?
+    public let policy: EmbyUserPolicy?
     public let primaryImageTag: String?
+}
+
+public struct EmbyUserPolicy: Codable, Sendable {
+    enum CodingKeys: String, CodingKey {
+        case isAdministrator = "IsAdministrator"
+        case isHidden = "IsHidden"
+        case isDisabled = "IsDisabled"
+        case enableUserPreferenceAccess = "EnableUserPreferenceAccess"
+        case enableRemoteControlOfOtherUsers = "EnableRemoteControlOfOtherUsers"
+        case enableSharedDeviceControl = "EnableSharedDeviceControl"
+        case enableRemoteAccess = "EnableRemoteAccess"
+        case enableLiveTvManagement = "EnableLiveTvManagement"
+        case enableLiveTvAccess = "EnableLiveTvAccess"
+        case enableMediaPlayback = "EnableMediaPlayback"
+        case enableAudioPlaybackTranscoding = "EnableAudioPlaybackTranscoding"
+        case enableVideoPlaybackTranscoding = "EnableVideoPlaybackTranscoding"
+        case enablePlaybackRemuxing = "EnablePlaybackRemuxing"
+        case enableContentDeletion = "EnableContentDeletion"
+        case enableContentDeletionFromFolders = "EnableContentDeletionFromFolders"
+        case enableContentDownloading = "EnableContentDownloading"
+        case enableSubtitleManagement = "EnableSubtitleManagement"
+        case enableSyncTranscoding = "EnableSyncTranscoding"
+        case enableMediaConversion = "EnableMediaConversion"
+        case enableAllFolders = "EnableAllFolders"
+        case enabledFolders = "EnabledFolders"
+        case enablePublicSharing = "EnablePublicSharing"
+    }
+    public var isAdministrator: Bool?
+    public var isHidden: Bool?
+    public var isDisabled: Bool?
+    public var enableUserPreferenceAccess: Bool?
+    public var enableRemoteControlOfOtherUsers: Bool?
+    public var enableSharedDeviceControl: Bool?
+    public var enableRemoteAccess: Bool?
+    public var enableLiveTvManagement: Bool?
+    public var enableLiveTvAccess: Bool?
+    public var enableMediaPlayback: Bool?
+    public var enableAudioPlaybackTranscoding: Bool?
+    public var enableVideoPlaybackTranscoding: Bool?
+    public var enablePlaybackRemuxing: Bool?
+    public var enableContentDeletion: Bool?
+    public var enableContentDeletionFromFolders: [String]?
+    public var enableContentDownloading: Bool?
+    public var enableSubtitleManagement: Bool?
+    public var enableSyncTranscoding: Bool?
+    public var enableMediaConversion: Bool?
+    public var enableAllFolders: Bool?
+    public var enabledFolders: [String]?
+    public var enablePublicSharing: Bool?
 }
 
 public struct EmbyUserConfiguration: Codable, Sendable {
