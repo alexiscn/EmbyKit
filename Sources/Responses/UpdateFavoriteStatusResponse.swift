@@ -17,9 +17,9 @@ public struct UpdateFavoriteStatusResponse: Codable, Sendable {
         case played = "Played"
     }
     
-    public var isFavorite: Bool
-    public var playCount: Int
-    public var playbackPositionTicks: Int64
-    public var played: Bool
-    public var unPlayedItemCount: Int
+    public var isFavorite: Bool?
+    public var playCount: Int?
+    public var playbackPositionTicks: Int64?
+    public var played: Bool?
+    public var unPlayedItemCount: Int?
 }
