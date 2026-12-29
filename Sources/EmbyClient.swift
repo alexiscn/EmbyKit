@@ -130,7 +130,10 @@ public class EmbyClient: @unchecked Sendable {
     ///   - serverAddress: server address.
     ///   - completion: Completion callback.
     public func validServerAddress(_ serverAddress: String, completion: @escaping (Result<Bool, Error>) -> Void) {
-        let headers = ["Content-Type": "application/text"]
+        var headers = ["Content-Type": "application/text"]
+        if !userAgent.isEmpty {
+            headers["User-Agent"] = userAgent
+        }
         let url = serverAddress.appending("/emby/web/manifest.json")
         Just.get(url, headers: headers, timeout: 2, asyncCompletionHandler:  { result in
             DispatchQueue.main.async {
@@ -270,20 +273,12 @@ extension EmbyClient {
         if let token = accessToken {
             httpheaders["X-Emby-Token"] = token
         }
+        if !userAgent.isEmpty {
+            httpheaders["User-Agent"] = userAgent
+        }
         Just.post(url, json: json, headers: httpheaders, asyncCompletionHandler: { result in
             DispatchQueue.main.async {
-                if let error = result.error {
-                    completion(.failure(error))
-                } else {
-                    if let text = result.text, !text.isEmpty {
-                        completion(.failure(NSError(domain: EmbyClient.client, code: -1, userInfo: [
-                            NSLocalizedFailureReasonErrorKey: text,
-                            NSLocalizedFailureErrorKey: ""
-                        ])))
-                    } else {
-                        completion(.success(()))
-                    }
-                }
+                self.handleVoidResponse(result, treatNonEmptyBodyAsError: true, completion: completion)
             }
         })
     }
@@ -486,13 +481,12 @@ extension EmbyClient {
         if let token = accessToken {
             httpheaders["X-Emby-Token"] = token
         }
+        if !userAgent.isEmpty {
+            httpheaders["User-Agent"] = userAgent
+        }
         Just.request(.post, url: url, headers: httpheaders, asyncCompletionHandler: { response in
             DispatchQueue.main.async {
-                if let error = response.error {
-                    completion(.failure(error))
-                } else {
-                    completion(.success(()))
-                }
+                self.handleVoidResponse(response, completion: completion)
             }
         })
     }
@@ -512,13 +506,12 @@ extension EmbyClient {
         if let token = accessToken {
             httpheaders["X-Emby-Token"] = token
         }
+        if !userAgent.isEmpty {
+            httpheaders["User-Agent"] = userAgent
+        }
         Just.request(.delete, url: url, headers: httpheaders, asyncCompletionHandler: { response in
             DispatchQueue.main.async {
-                if let error = response.error {
-                    completion(.failure(error))
-                } else {
-                    completion(.success(()))
-                }
+                self.handleVoidResponse(response, completion: completion)
             }
         })
     }
@@ -604,13 +597,12 @@ extension EmbyClient {
         if let token = accessToken {
             httpheaders["X-Emby-Token"] = token
         }
+        if !userAgent.isEmpty {
+            httpheaders["User-Agent"] = userAgent
+        }
         Just.request(.post, url: url, params: params, headers: httpheaders, asyncCompletionHandler: { response in
             DispatchQueue.main.async {
-                if let error = response.error {
-                    completion(.failure(error))
-                } else {
-                    completion(.success(()))
-                }
+                self.handleVoidResponse(response, completion: completion)
             }
         })
     }
@@ -1055,6 +1047,52 @@ extension EmbyClient {
             }
         })
         return result
+    }
+    
+    private func handleVoidResponse(
+        _ response: HTTPResult,
+        treatNonEmptyBodyAsError: Bool = false,
+        completion: @escaping (Result<Void, Error>) -> Void
+    ) {
+        if let error = response.error {
+            if response.statusCode == 401 {
+                accessTokenInvalidHandler?()
+            }
+            completion(.failure(error))
+            return
+        }
+        if !response.ok {
+            let code = response.statusCode ?? -1
+            if code == 401 {
+                accessTokenInvalidHandler?()
+            }
+            let bodyText = response.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let lowered = bodyText.lowercased()
+            let isHTML = lowered.hasPrefix("<!doctype html") || lowered.hasPrefix("<html")
+            let statusText = code > 0 ? HTTPURLResponse.localizedString(forStatusCode: code) : "unknown error"
+            let message = (!bodyText.isEmpty && !isHTML) ? bodyText : "HTTP \(code) \(statusText)"
+            completion(.failure(NSError(
+                domain: EmbyClient.client,
+                code: code,
+                userInfo: [
+                    NSLocalizedDescriptionKey: message,
+                    NSLocalizedFailureReasonErrorKey: message
+                ]
+            )))
+            return
+        }
+        if treatNonEmptyBodyAsError, let text = response.text, !text.isEmpty {
+            completion(.failure(NSError(
+                domain: EmbyClient.client,
+                code: -1,
+                userInfo: [
+                    NSLocalizedDescriptionKey: text,
+                    NSLocalizedFailureReasonErrorKey: text
+                ]
+            )))
+            return
+        }
+        completion(.success(()))
     }
     
     func handleResponse<T: Codable>(_ response: HTTPResult,
